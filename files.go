@@ -286,9 +286,14 @@ func (s *inflateSeeker) Close() error {
 
 func serveBytes(w http.ResponseWriter, r *http.Request, name string, mod time.Time, rs io.ReadSeeker) {
 	h := w.Header()
-	if ct := mime.TypeByExtension(strings.ToLower(path.Ext(name))); ct != "" {
+	switch ct := mime.TypeByExtension(strings.ToLower(path.Ext(name))); {
+	case isMarkdown(name) && r.URL.Query().Has("raw"):
+		h.Set("Content-Type", "text/plain; charset=utf-8") // shown as text, not downloaded
+	case isMarkdown(name):
+		h.Set("Content-Type", "text/markdown; charset=utf-8")
+	case ct != "":
 		h.Set("Content-Type", ct)
-	} else {
+	default:
 		h.Set("Content-Type", "application/octet-stream")
 	}
 	disposition := "inline"
@@ -400,7 +405,9 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		}
 		defer s.zips.release(a)
 		if a.files[t.inner] != nil {
-			s.serveTarget(w, r, t)
+			if !s.serveMarkdown(w, r, t, rel, false) {
+				s.serveTarget(w, r, t)
+			}
 			return
 		}
 		if !a.dirs[t.inner] {
@@ -413,7 +420,9 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		}
 		entries = a.children(t.inner)
 	default:
-		s.serveTarget(w, r, t)
+		if !s.serveMarkdown(w, r, t, rel, false) {
+			s.serveTarget(w, r, t)
+		}
 		return
 	}
 
