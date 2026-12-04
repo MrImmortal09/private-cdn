@@ -41,6 +41,26 @@ label.check input{margin-right:6px;vertical-align:-1px}
 textarea.code{display:block;min-height:62vh;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4}
 .share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .share input{flex:1;min-width:200px;color:var(--mute)}
+.md{padding:24px 30px;font-size:16px;line-height:1.6;overflow-wrap:break-word}
+@media (max-width:640px){.md{padding:16px}}
+.md>:first-child{margin-top:0} .md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:1.5em 0 .6em;line-height:1.25;font-weight:600}
+.md h1,.md h2{padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.md h1{font-size:1.9em} .md h2{font-size:1.5em} .md h3{font-size:1.25em} .md h4{font-size:1em} .md h5,.md h6{font-size:.9em}
+.md p,.md ul,.md ol,.md dl,.md blockquote,.md pre,.md table,.md details{margin:0 0 1em}
+.md ul,.md ol{padding-left:2em} .md li>ul,.md li>ol{margin:.25em 0 0} .md li+li{margin-top:.25em} .md li>p{margin:.5em 0}
+.md li:has(>input[type=checkbox]){list-style:none} .md li>input[type=checkbox]{margin:0 .4em 0 -1.5em;vertical-align:-1px}
+.md a:hover{text-decoration:underline}
+.md code{font:.875em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--btn);padding:.15em .4em;border-radius:5px}
+.md pre{background:var(--btn);padding:12px 16px;border-radius:8px;overflow:auto;line-height:1.45}
+.md pre code{background:none;padding:0;font-size:13px;white-space:pre}
+.md blockquote{margin-left:0;padding:0 1em;color:var(--mute);border-left:4px solid var(--line)}
+.md table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}
+.md table th,.md table td{padding:6px 13px;border:1px solid var(--line);word-break:normal;vertical-align:top}
+.md table th{font-weight:600;background:var(--btn)}
+.md img{max-width:100%;height:auto}
+.md hr{height:0;margin:1.5em 0;border:0;border-top:1px solid var(--line)}
+.md .footnotes{font-size:.9em;color:var(--mute)}
 </style></head><body><main>{{end}}
 
 {{define "foot"}}</main>
@@ -51,14 +71,16 @@ async function post(url, body){
   if(!r.ok) throw Object.assign(new Error(j.error||r.statusText),{status:r.status});
   return j;
 }
-document.addEventListener('click', async e=>{
+{{template "copyjs"}}
+</script>
+</body></html>{{end}}
+
+{{define "copyjs"}}document.addEventListener('click', async e=>{
   const b = e.target.closest('button[data-copy]'); if(!b) return;
   try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent='Copied'; }
   catch{ prompt('Share link', b.dataset.copy); }
   setTimeout(()=>b.textContent='Copy link',1500);
-});
-</script>
-</body></html>{{end}}
+});{{end}}
 
 {{define "topnav"}}<nav><a href="/files/">Files</a><a href="/fetch">Fetch</a>
 <form class="inline" method="post" action="/logout"><button class="link" type="submit">Log out</button></form></nav>{{end}}
@@ -192,8 +214,9 @@ load(); setInterval(load, 1500);
   <div class="share">
     <input type="text" readonly value="{{.Share}}" aria-label="Share link" onfocus="this.select()">
     <button data-copy="{{.Share}}">Copy link</button>
+    {{with .View}}<a href="{{.}}">View</a>{{end}}
     <a href="{{.Raw}}">Raw</a>
-    <a href="{{.Raw}}?download=1" download>Download</a>
+    <a href="{{.Download}}" download>Download</a>
   </div>
   {{end}}
   <textarea id="text" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Text"{{if .New}} autofocus placeholder="Paste or type text here"{{end}}>
@@ -244,3 +267,19 @@ setWrap(wrap.checked);
 wrap.onchange = ()=>{ setWrap(wrap.checked); try{ localStorage.setItem('wrap', wrap.checked?'1':'0'); }catch{} };
 </script>
 {{template "foot"}}{{end}}
+
+{{define "markdown"}}{{template "head" .Name}}
+<header>
+  {{if .Shared}}<div class="crumbs">{{.Name}}</div>
+  <nav><a href="?raw=1">Raw</a><a href="?download=1" download>Download</a></nav>
+  {{else}}<div class="crumbs">{{range $i, $c := .Crumbs}}{{if $i}} / {{end}}<a href="{{$c.Href}}">{{$c.Name}}</a>{{end}} / {{.Name}}</div>
+  {{template "topnav"}}{{end}}
+</header>
+{{if not .Shared}}<div class="tools">
+  {{with .Edit}}<a class="dl" href="{{.}}">Edit</a>{{end}}<a class="dl" href="{{.Raw}}">Raw</a><a class="dl" href="{{.Download}}" download>Download</a>
+  <button data-copy="{{.Share}}">Copy link</button>
+</div>{{end}}
+<article class="card md">{{.HTML}}</article>
+</main>
+{{if not .Shared}}<script nonce="{{.Nonce}}">{{template "copyjs"}}</script>{{end}}
+</body></html>{{end}}

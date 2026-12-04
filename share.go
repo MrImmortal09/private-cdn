@@ -90,6 +90,9 @@ func (s *server) handleShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t, err := s.resolve(rel)
+	if err == nil && s.serveMarkdown(w, r, t, rel, true) {
+		return
+	}
 	if err != nil || !s.serveTarget(w, r, t) {
 		http.Error(w, "This file no longer exists.", http.StatusNotFound)
 		return

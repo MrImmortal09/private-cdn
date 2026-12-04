@@ -122,11 +122,16 @@ func (s *server) handleEditText(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This is not a text file.", http.StatusUnprocessableEntity)
 		return
 	}
-	s.render(w, "edit", map[string]any{
+	file := "/files/" + escapePath(rel)
+	data := map[string]any{
 		"Path": rel, "Name": path.Base(rel), "Crumbs": crumbsFor(parentRel(rel)),
 		"Text": string(b), "Version": textVersion(b),
-		"Raw": "/files/" + escapePath(rel), "Share": s.shares.url(s.cfg.PublicURL, rel),
-	})
+		"Raw": file + "?raw=1", "Download": file + "?download=1", "Share": s.shares.url(s.cfg.PublicURL, rel),
+	}
+	if isMarkdown(rel) {
+		data["View"] = file
+	}
+	s.render(w, "edit", data)
 }
 
 func (s *server) handleCreateText(w http.ResponseWriter, r *http.Request) {
